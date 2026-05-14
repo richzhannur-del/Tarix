@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ұлы Тұлғалар Порталы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Oswald:wght@500;700&display=swap');
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f0f2f5;
+        }
+        h1, h2, h3 { font-family: 'Oswald', sans-serif; }
+
+        .tab-btn.active {
+            background-color: #f59e0b;
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .correct { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+        .wrong { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
+
+        .timeline-box::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #f59e0b;
+        }
+
+        .matching-card {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .matching-card.selected {
+            border: 3px solid #3b82f6;
+            background: #dbeafe;
+        }
+        .matching-card.matched {
+            background: #d1fae5;
+            border: 3px solid #10b981;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .mindmap-node {
+            background: #fff;
+            border: 2px solid #3b82f6;
+            box-shadow: 4px 4px 0 #3b82f6;
+            transition: transform 0.2s;
+        }
+        .mindmap-node:hover { transform: scale(1.05); }
+
+        .success-toast {
+            animation: slideIn 0.5s forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+
+        .ai-helper {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            width: min(360px, calc(100vw - 32px));
+            background: #ffffff;
+            border: 2px solid #c7d2fe;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+            z-index: 9999;
+        }
+        .ai-helper.hidden { display: none; }
+        .ai-helper-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            color: #312e81;
+            margin-bottom: 8px;
+        }
+        .ai-helper-badge {
+            display: inline-block;
+            margin-bottom: 10px;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .ai-helper-text {
+            color: #334155;
+            line-height: 1.55;
+            font-size: 14px;
+        }
+        .ai-helper-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .ai-helper-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .ai-helper-btn:hover { transform: translateY(-1px); }
+        .ai-helper-btn.primary {
+            background: #4338ca;
+            color: #ffffff;
+        }
+        .ai-helper-btn.secondary {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Header -->
+    <header class="bg-indigo-900 text-white py-10 shadow-2xl relative overflow-hidden">
+        <div class="container mx-auto px-4 relative z-10 text-center">
+            <h1 class="text-5xl font-bold mb-2 uppercase tracking-widest">Ұлы Тұлғалар</h1>
+            <p class="text-xl text-indigo-200">Қазақ тарихының алтын діңгектері</p>
+        </div>
+        <div class="absolute top-0 left-0 w-full h-full opacity-10">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full"><path d="M0 0 L100 0 L100 100 Z" fill="white"></path></svg>
+        </div>
+    </header>
+	
+    <!-- Navigation -->
+    <div class="container mx-auto px-4 -mt-2">
+        <div class="bg-white p-2 rounded-2xl shadow-lg flex flex-wrap justify-center gap-2">
+	
+            <button onclick="openTab('khans')" class="tab-btn active px-8 py-4 rounded-xl font-bold transition-all">1. ХАНДАР</button>
+            <button onclick="openTab('biys')" class="tab-btn px-8 py-4 rounded-xl font-bold transition-all">2. БИЛЕР</button>
+            <button onclick="openTab('batyrs')" class="tab-btn px-8 py-4 rounded-xl font-bold transition-all">3. БАТЫРЛАР</button>
+            <button onclick="openTab('educators')" class="tab-btn px-8 py-4 rounded-xl font-bold transition-all">4. АҒАРТУШЫЛАР</button>
+	
+        </div>
+    </div>
+	
+    <main class="container mx-auto px-4 py-12">
+        
+        <!-- SECTION 1: KHANS -->
+        <section id="khans" class="content-section space-y-10">
+            <div class="bg-white rounded-3xl p-8 shadow-xl border-t-8 border-yellow-500">
+                <h2 class="text-3xl font-bold text-yellow-600 mb-6 flex items-center"><i class="fas fa-crown mr-3"></i> Хандар: Мемлекеттілік Негізі</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div class="text-gray-700 leading-relaxed space-y-4">
+                        <p class="text-lg">Қазақ хандары - мемлекетіміздің іргетасын қалап, шекарасын айқындаған бірегей тұлғалар. 1465 жылы Керей мен Жәнібек сұлтандардың Әбілқайыр хандығынан бөлініп шығуы қазақ мемлекеттілігінің бастауы болды.</p>
+                        <p>Қазақ хандығының гүлденуі Қасым хан, Хақназар хан және Тәуке хандардың есімімен тығыз байланысты. Олар тек әскери қолбасшы емес, сонымен қатар ірі заңгерлер мен дипломаттар болды.</p>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-2xl relative timeline-box">
+                        <h3 class="text-xl font-bold mb-4">Хандар Хронологиясы</h3>
+                        <ul class="space-y-4">
+                            <li><span class="font-bold text-yellow-700">1465:</span> Қазақ хандығының құрылуы</li>
+                            <li><span class="font-bold text-yellow-700">1511-1521:</span> Қасым хан (Қасқа жол)</li>
+                            <li><span class="font-bold text-yellow-700">1680-1715:</span> Тәуке хан (Жеті жарғы)</li>
+                            <li><span class="font-bold text-yellow-700">1771-1781:</span> Абылай хан билігі</li>
+                            <li><span class="font-bold text-yellow-700">1837-1847:</span> Кенесары хан көтерілісі</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50 rounded-3xl p-8 border-2 border-indigo-200">
+                <h3 class="text-2xl font-bold mb-6 text-center">Сәйкестендіру тапсырмасы: Хандар мен Заңдар</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="matching-khans"></div>
+                <div id="success-khans" class="hidden text-center mt-6 p-4 bg-green-500 text-white rounded-xl font-bold text-2xl success-toast">КЕРЕМЕТ!</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 shadow-xl">
+                <h3 class="text-2xl font-bold mb-8 text-center">Тест: Хандар тарихы (20 сұрақ)</h3>
+                <div id="quiz-khans" class="space-y-6"></div>
+                <div class="mt-10 p-6 bg-indigo-900 text-white rounded-2xl flex justify-between items-center">
+                    <span class="text-xl">Жалпы нәтиже:</span>
+                    <span id="score-khans" class="text-4xl font-bold">0 / 20</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: BIYS -->
+        <section id="biys" class="content-section hidden space-y-10">
+            <div class="bg-white rounded-3xl p-8 shadow-xl border-t-8 border-blue-500">
+                <h2 class="text-3xl font-bold text-blue-600 mb-6 flex items-center"><i class="fas fa-gavel mr-3"></i> Билер: Дала Сот Төрелігі</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div class="text-gray-700 space-y-4">
+                        <p class="text-lg">Билер - қазақ қоғамындағы әділдіктің символы. "Тура биде туған жоқ" деген қағидамен елді біріктірген Төле би, Қазыбек би және Әйтеке билер мемлекеттің рухани діңгегіне айналды.</p>
+                        <p>Олар тек сот істерін ғана емес, сонымен қатар халықаралық дипломатиялық қатынастарды реттеп, Тәуке ханның "Жеті жарғы" заңдар жинағын құрастырды.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold mb-6">Билер: Ментальды карта</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="mindmap-node p-4 rounded-xl font-bold">ҚАЗАҚ БИЛЕРІ</div>
+                            <div class="flex gap-4">
+                                <div class="mindmap-node p-3 rounded-lg text-sm">Төле би (Ұлы жүз)</div>
+                                <div class="mindmap-node p-3 rounded-lg text-sm">Қазыбек би (Орта жүз)</div>
+                                <div class="mindmap-node p-3 rounded-lg text-sm">Әйтеке би (Кіші жүз)</div>
+                            </div>
+                            <div class="mindmap-node p-3 rounded-lg text-sm bg-blue-50">Қызметі: Дипломатия, Сот, Заңгерлік</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 rounded-3xl p-8 border-2 border-blue-200">
+                <h3 class="text-2xl font-bold mb-6 text-center">Сәйкестендіру: Билер мен Лақап аттар</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="matching-biys"></div>
+                <div id="success-biys" class="hidden text-center mt-6 p-4 bg-green-500 text-white rounded-xl font-bold text-2xl success-toast">КЕРЕМЕТ!</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 shadow-xl">
+                <h3 class="text-2xl font-bold mb-8 text-center">Тест: Билер (20 сұрақ)</h3>
+                <div id="quiz-biys" class="space-y-6"></div>
+                <div class="mt-10 p-6 bg-blue-900 text-white rounded-2xl flex justify-between items-center">
+                    <span class="text-xl">Жалпы нәтиже:</span>
+                    <span id="score-biys" class="text-4xl font-bold">0 / 20</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: BATYRS -->
+        <section id="batyrs" class="content-section hidden space-y-10">
+            <div class="bg-white rounded-3xl p-8 shadow-xl border-t-8 border-red-500">
+                <h2 class="text-3xl font-bold text-red-600 mb-6 flex items-center"><i class="fas fa-shield-alt mr-3"></i> Батырлар: Ел Қорғаны</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div class="text-gray-700 space-y-4">
+                        <p class="text-lg">Қазақ батырлары - жауға қарсы тұрып, жерімізді қорғаған ержүрек жауынгерлер. Жоңғар шапқыншылығы мен отарлау кезеңінде батырлар институты елдің бостандығы үшін күрестің алдыңғы шебінде болды.</p>
+                        <p>Қабанбай, Бөгенбай, Наурызбай, Райымбек сынды батырлардың есімі халық жадында мәңгі сақталған. Олардың ерлігі ұлттық рухтың негізі.</p>
+                    </div>
+                    <div class="bg-red-50 p-6 rounded-2xl relative timeline-box border-l-4 border-red-500">
+                        <h3 class="text-xl font-bold mb-4">Ерлік Хронологиясы</h3>
+                        <ul class="space-y-4">
+                            <li><span class="font-bold text-red-700">1726:</span> Бұланты шайқасы</li>
+                            <li><span class="font-bold text-red-700">1730:</span> Аңырақай шайқасы</li>
+                            <li><span class="font-bold text-red-700">1750-жж:</span> Жоңғарларды талқандау</li>
+                            <li><span class="font-bold text-red-700">1836-1838:</span> Исатай-Махамбет көтерілісі</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-red-50 rounded-3xl p-8 border-2 border-red-200">
+                <h3 class="text-2xl font-bold mb-6 text-center">Сәйкестендіру: Батырлар мен Шайқастар</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="matching-batyrs"></div>
+                <div id="success-batyrs" class="hidden text-center mt-6 p-4 bg-green-500 text-white rounded-xl font-bold text-2xl success-toast">КЕРЕМЕТ!</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 shadow-xl">
+                <h3 class="text-2xl font-bold mb-8 text-center">Тест: Батырлар ерлігі (20 сұрақ)</h3>
+                <div id="quiz-batyrs" class="space-y-6"></div>
+                <div class="mt-10 p-6 bg-red-900 text-white rounded-2xl flex justify-between items-center">
+                    <span class="text-xl">Жалпы нәтиже:</span>
+                    <span id="score-batyrs" class="text-4xl font-bold">0 / 20</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: EDUCATORS -->
+        <section id="educators" class="content-section hidden space-y-10">
+            <div class="bg-white rounded-3xl p-8 shadow-xl border-t-8 border-green-500">
+                <h2 class="text-3xl font-bold text-green-600 mb-6 flex items-center"><i class="fas fa-book-open mr-3"></i> Ағартушылар: Рухани ояну</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div class="text-gray-700 space-y-4">
+                        <p class="text-lg">Ағартушылар - халықты қараңғылықтан құтқарып, ғылым мен білімге үндеген зиялылар. Шоқан Уәлиханов, Ыбырай Алтынсарин, Абай Құнанбаев салып кеткен сара жолды кейін "Алаш" арыстары жалғастырды.</p>
+                        <h4 class="font-bold text-green-700">Негізгі кітаптар:</h4>
+                        <ul class="list-disc list-inside">
+                            <li>Абай Құнанбаев: "Қара сөздер"</li>
+                            <li>Ыбырай Алтынсарин: "Қазақ хрестоматиясы"</li>
+                            <li>Ахмет Байтұрсынұлы: "Маса", "Тіл құралы"</li>
+                            <li>Міржақып Дулатұлы: "Оян, қазақ!"</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold mb-6 text-green-700">Ментальный карта: Ағартушылық</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="mindmap-node p-4 rounded-xl font-bold border-green-500 shadow-[4px_4px_0_#10b981]">АҒАРТУШЫЛАР</div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="mindmap-node p-3 rounded-lg text-xs border-green-500">Шоқан Уәлиханов:  Ғылым</div>
+                                <div class="mindmap-node p-3 rounded-lg text-xs border-green-500">Ыбырай Алтынсарин: Мектеп</div>
+                                <div class="mindmap-node p-3 rounded-lg text-xs border-green-500">Абай Құнанбаев: Әдебиет</div>
+                                <div class="mindmap-node p-3 rounded-lg text-xs border-green-500">Ахмет Байтұрсынов: Тіл білімі</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-green-50 rounded-3xl p-8 border-2 border-green-200">
+                <h3 class="text-2xl font-bold mb-6 text-center">Сәйкестендіру: Ағартушылар мен Кітаптар</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="matching-educators"></div>
+                <div id="success-educators" class="hidden text-center mt-6 p-4 bg-green-500 text-white rounded-xl font-bold text-2xl success-toast">КЕРЕМЕТ!</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 shadow-xl">
+                <h3 class="text-2xl font-bold mb-8 text-center">Тест: Ағартушылық мұра (20 сұрақ)</h3>
+                <div id="quiz-educators" class="space-y-6"></div>
+                <div class="mt-10 p-6 bg-green-900 text-white rounded-2xl flex justify-between items-center">
+                    <span class="text-xl">Жалпы нәтиже:</span>
+                    <span id="score-educators" class="text-4xl font-bold">0 / 20</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-indigo-900 text-white py-10 mt-20">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-indigo-200 uppercase tracking-widest">Тарихты білу - парыз</p>
+            <p class="mt-2 text-sm">Дайындаған:Алмасбекова Сұлушаш</p>
+  	    <p class="mt-2 text-sm">© 2026 Қазақ Тарихы Порталы</p>
+        </div>
+    </footer>
+
+    <script>
+        const quizData = {
+            khans: [
+                { q: "Қазақ хандығының негізі қай жылы қаланды?", a: ["1456", "1465", "1511", "1731"], c: 1 },
+                { q: "Тұңғыш қазақ хандары кімдер?", a: ["Абылай, Кенесары", "Керей, Жәнібек", "Қасым, Хақназар", "Тәуке, Есім"], c: 1 },
+                { q: "'Қасқа жол' заңдарының авторы?", a: ["Тәуке", "Абылай", "Қасым", "Хақназар"], c: 2 },
+                { q: "Тәуке ханның заңдар жинағы?", a: ["Қасқа жол", "Ескі жол", "Жеті жарғы", "Тура билік"], c: 2 },
+                { q: "Абылай ханның шын есімі?", a: ["Әбілмансұр", "Сәбден", "Ерасыл", "Мұхаммед"], c: 0 },
+                { q: "Кенесары хан көтерілісі қай жылдары болды?", a: ["1837-1847", "1824-1830", "1783-1797", "1916"], c: 0 },
+                { q: "Есім ханның заңдары?", a: ["Қасқа жол", "Ескі жол", "Жеті жарғы", "Дала заңы"], c: 1 },
+                { q: "Тәуке ханның билікке келген жылы?", a: ["1680", "1511", "1771", "1465"], c: 0 },
+                { q: "Хақназар ханның билік құрған кезеңі?", a: ["1538-1580", "1511-1521", "1680-1715", "1465-1480"], c: 0 },
+                { q: "Қазақ хандығының аумағын Еділге дейін жеткізген хан?", a: ["Қасым", "Хақназар", "Тәуке", "Абылай"], c: 1 },
+                { q: "Абылай хан қай жылы жалпықазақ ханы болып сайланды?", a: ["1771", "1731", "1740", "1781"], c: 0 },
+                { q: "Жоңғар шапқыншылығына қарсы күресті ұйымдастырған хан?", a: ["Әбілқайыр", "Абылай", "Тәуке", "Барлығы"], c: 3 },
+                { q: "Қазақ хандығының соңғы ханы?", a: ["Бөкей", "Уәли", "Кенесары", "Арынғазы"], c: 2 },
+                { q: "Керей мен Жәнібек қай ханнан бөлініп шықты?", a: ["Әбілқайыр", "Тоқтамыс", "Бату", "Шайбани"], c: 0 },
+                { q: "Қазақ хандығының астанасы болған қала?", a: ["Түркістан", "Орынбор", "Алматы", "Сығанақ"], c: 0 },
+                { q: "Қасым ханның тұсында халық саны қаншаға жетті?", a: ["500 мың", "1 млн", "2 млн", "3 млн"], c: 1 },
+                { q: "Абылай ханның кеңесшісі болған жырау?", a: ["Асан қайғы", "Бұқар жырау", "Шалкиіз", "Доспамбет"], c: 1 },
+                { q: "Тәуекел ханның билік құрған жылдары?", a: ["1582-1598", "1511-1521", "1465-1480", "1680-1715"], c: 0 },
+                { q: "Кенесары ханның ағасы кім?", a: ["Саржан", "Наурызбай", "Қасым", "Абылай"], c: 0 },
+                { q: "Жәңгір ханның лақап аты?", a: ["Салқам", "Ер", "Шыңғыс", "Мұхаммед"], c: 0 }
+            ],
+            biys: [
+                { q: "Ұлы жүздің биі кім?", a: ["Қазыбек", "Әйтеке", "Төле", "Майқы"], c: 2 },
+                { q: "Орта жүздің биі кім?", a: ["Төле", "Қазыбек", "Әйтеке", "Байдалы"], c: 1 },
+                { q: "Кіші жүздің биі кім?", a: ["Төле", "Қазыбек", "Әйтеке", "Сырым"], c: 2 },
+                { q: "'Тура биде туған жоқ' сөзінің мағынасы?", a: ["Туысқандық", "Әділдік", "Кекшілдік", "Байлық"], c: 1 },
+                { q: "Төле бидің лақап аты?", a: ["Қарлығаш би", "Қаз дауысты", "Бала би", "Шешен би"], c: 0 },
+                { q: "Қазыбек бидің лақап аты?", a: ["Қарлығаш би", "Қаз дауысты", "Бала би", "Шешен би"], c: 1 },
+                { q: "Төле би қай жерде жерленген?", a: ["Түркістан", "Ташкент", "Астана", "Тараз"], c: 1 },
+                { q: "Түркістанның Қазақ хандығының ордасы болуына үлес қосқан би?", a: ["Әйтеке би", "Төле би", "Майқы би", "Қазыбек би"], c: 1 },
+                { q: "Әйтеке би қай жерде жерленген?", a: ["Нұрата", "Түркістан", "Алматы", "Сығанақ"], c: 0 },
+                { q: "Ресеймен қарым-қатынасты орнатуды қолдаған би?", a: ["Төле би", "Әйтеке би", "Қазыбек би", "Майқы би"], c: 2 },
+                { q: "Билер қызметінің негізгі мәні ?", a: ["Сауда", "Сот төрелігі", "Егіншілік", "Мал шаруашылығы"], c: 1 },
+                { q: "Қазыбек би қай мемлекетке елші болып барды?", a: ["Ресей", "Жоңғария", "Қытай", "Иран"], c: 1 },
+                { q: "Төле бидің әкесі кім?", a: ["Әлібек", "Келдібек", "Байбек", "Сейітқұл"], c: 0 },
+                { q: "Қазыбек бидің әкесі кім?", a: ["Әлібек", "Келдібек", "Байбек", "Айбек"], c: 1 },
+                { q: "Әйтеке бидің әкесі кім?", a: ["Әлібек", "Келдібек", "Байбек", "Сейітқұл"], c: 3 },
+                { q: "Қазақтың 'Төбе биі' деп кімді атаған?", a: ["Майқы би", "Төле би", "Қазыбек би", "Әйтеке би"], c: 0 },
+                { q: "Қай би 'Бала би' атанды?", a: ["Төле би", "Қазыбек би", "Әйтеке би", "Сырым"], c: 2 },
+                { q: "Билердің басын қосқан тарихи жер?", a: ["Мәртөбе", "Ордабасы", "Ұлытау", "Барлығы"], c: 3 },
+                { q: "Билер сөзінің қуаты немен өлшенген?", a: ["Күшпен", "Шешендікпен", "Байлықпен", "Малмен"], c: 1 },
+                { q: "Төле би кімді тәрбиелеп, хан деңгейіне жеткізді?", a: ["Әбілқайыр", "Абылай", "Кенесары", "Уәли"], c: 1 }
+            ],
+            batyrs: [
+                { q: "Абылай ханның 'Дарабоз' деп атаған батыры?", a: ["Бөгенбай", "Қабанбай", "Райымбек", "Наурызбай"], c: 1 },
+                { q: "Аңырақай шайқасы қай жылы болды?", a: ["1726", "1730", "1731", "1740"], c: 1 },
+                { q: "Сырым Датұлы қай рудың батыры?", a: ["Төле", "Берел", "Байбақты", "Беріш"], c: 2 },
+                { q: "Исатай мен Махамбет көтерілісі қай ханға қарсы болды?", a: ["Абылай", "Жәңгір", "Кенесары", "Уәли"], c: 1 },
+                { q: "Қаракерей Қабанбайдың шын есімі?", a: ["Ерасыл", "Әлібек", "Бекболат", "Таймас"], c: 0 },
+                { q: "Қанжығалы Бөгенбай қай жүзден?", a: ["Ұлы", "Орта", "Кіші", "Жоқ"], c: 1 },
+                { q: "Махамбет Өтемісұлының негізгі қаруы?", a: ["Қылыш", "Сөз (өлең)", "Мылтық", "Садақ"], c: 1 },
+                { q: "Бұланты шайқасының тарихи маңызы?", a: ["Жеңіліс", "Алғашқы ірі жеңіс", "Бітім", "Көшіп кету"], c: 1 },
+                { q: "Ә.Бөкехан айтуы бойынша Сібір казактарының ұраны?", a: ["Абылай!", "Райымбек!", "Қарасай!", "Аруақ!"], c: 0 },
+                { q: "Наурызбай батыр кімнің інісі?", a: ["Абылай", "Кенесары", "Тәуке", "Қасым"], c: 1 },
+                { q: "Қабанбай батыр неше жасында батыр атанды?", a: ["16", "25", "30", "40"], c: 0 },
+                { q: "Жоңғарларға қарсы соғыстың аяқталған кезеңі?", a: ["1750-жж", "1800-жж", "1700-жж", "1720-жж"], c: 0 },
+                { q: "Исатай Тайманұлы қай жерде қаза тапты?", a: ["Ақбұлақ", "Тасөткел", "Түркістан", "Орал"], c: 0 },
+                { q: "Қай батыр 'Хан батыр' атанды?", a: ["Бөгенбай", "Қабанбай", "Ағыбай", "Сырым"], c: 1 },
+                { q: "Бөгенбай батырдың қабірі қайда?", a: ["Түркістан", "Ташкент", "Алматы", "Көкшетау"], c: 0 },
+                { q: "Есет Көтібарұлы қай өңірдің батыры?", a: ["Батыс", "Шығыс", "Оңтүстік", "Солтүстік"], c: 0 },
+                { q: "Батырлардың киген киімі?", a: ["Шапан", "Кіреуке сауыт", "Костюм", "Жейде"], c: 1 },
+                { q: "Малайсары батыр кімнің серігі?", a: ["Абылай", "Тәуке", "Керей", "Әбілқайыр"], c: 0 },
+                { q: "Бөгенбай батыр неше жасында қайтыс болды?", o: ["90", "80", "100", "70"], a: ["90", "80", "100", "70"], c: 0 },
+                { q: "Қарақұм құрылтайы шешімі бойынша бүкілқазақтық жасақ құрған батыр?", a: ["Қабанбай", "Бөгенбай", "Наурызбай","Малайсары"], c: 1 }
+            ],
+            educators: [
+                { q: "Тұңғыш қазақ ғалымы?", a: ["Абай Құнанбаев", "Ыбырай Алтынсарин", "Шоқан Уәлиханов", "Ахмет Байтұрсынов"], c: 2 },
+                { q: "Тұңғыш қазақ мектебін ашқан кім?", a: ["Ыбырай Алтынсарин", "Абай Құнанбаев", "Шоқан Уәлиханов", "Әлихан Букейхан"], c: 0 },
+                { q: "Қазақ жазба әдебиетінің негізін қалаушы?", a: ["Ыбырай Алтынсарин", "Абай Құнанбаев", "Шоқан Уәлиханов", "Мағжан Жұмабаев"], c: 1 },
+                { q: "Шоқан Уәлихановтың экспедициясы қайда болды?", a: ["Мәскеу", "Қашқария", "Лондон", "Париж"], c: 1 },
+                { q: "Ахмет Байтұрсынұлы кім?", a: ["Ұлт ұстазы", "Батыр", "Би", "Хан"], c: 0 },
+                { q: "'Оян, қазақ!' кітабының авторы?", a: ["Ахмет Байтұрсынов", "Міржақып Дулатов", "Әлихан Бөкейхан", "Абай Құнанбаев"], c: 1 },
+                { q: "Абай Құнанбаевтың неше қара сөзі бар?", a: ["40", "45", "50", "35"], c: 1 },
+                { q: "Ыбырай Алтынсариннің өлеңі?", a: ["Ғылым таппай", "Кел, балалар, оқылық", "Оян, қазақ", "Маса"], c: 1 },
+                { q: "Шоқан Уәлихановтың шын есімі?", a: ["Мұхаммедқанафия", "Әлихан", "Мұстафа", "Сәкен"], c: 0 },
+                { q: "Алаш партиясының көшбасшысы?", a: ["Абай Құнанбаев", "Әлихан Бөкейханов", "Ыбырай Алтынсарин", "Шоқан Уәлиханов"], c: 1 },
+                { q: "Ахмет Байтұрсынұлы шығарған газет?", a: ["Айқап", "Қазақ", "Түркістан", "Дала"], c: 1 },
+                { q: "Абайдың әкесі?", a: ["Құнанбай", "Тіней", "Өскенбай", "Ырғызбай"], c: 0 },
+                { q: "Ыбырай Алтынсарин қай жылы туды?", a: ["1841", "1845", "1835", "1866"], c: 0 },
+                { q: "Шоқан Уәлиханов кіммен дос болды?", a: ["Достоевский", "Толстой", "Пушкин", "Чехов"], c: 0 },
+                { q: "Абайдың азан шақырып қойған аты?", a: ["Абай", "Ибраһим", "Ахмет", "Мұхаммед"], c: 1 },
+                { q: "Тұңғыш қазақ тілі оқулығының авторы?", a: ["Ахмет Байтұрсынов", "Абай Құнанбаев", "Ыбырай Алтынсарин", "Шоқан Уәлиханов"], c: 0 },
+                { q: "Міржақып Дулатұлының романы?", a: ["Бақытсыз Жамал", "Ақбілек", "Абай жолы", "Қан мен тер"], c: 0 },
+                { q: "Шәкәрім Құдайбердіұлы кімнің шәкірті?", a: ["Абай Құнанбаевтың", "Ыбырай Алтынсариннің", "Шоқан Уәлихановтың", "Ахмет Байтұрсыновтың"], c: 0 },
+                { q: "Алашорда үкіметі қай жылы құрылды?", a: ["1917", "1920", "1916", "1905"], c: 0 },
+                { q: "Абай Құнанбаевтың музыкалық мұрасы?", a: ["Күйлер", "Әндер", "Опера", "Симфония"], c: 1 }
+            ]
+        };
+
+        const matchingItems = {
+            khans: [
+                { left: "Қасым хан", right: "Қасқа жол", id: 1 },
+                { left: "Тәуке хан", right: "Жеті жарғы", id: 2 },
+                { left: "Есім хан", right: "Ескі жол", id: 3 },
+                { left: "Кенесары", right: "Ұлт-азаттық", id: 4 }
+            ],
+            biys: [
+                { left: "Төле би", right: "Қарлығаш би", id: 1 },
+                { left: "Қазыбек би", right: "Қаз дауысты", id: 2 },
+                { left: "Әйтеке би", right: "Бала би", id: 3 },
+                { left: "Майқы би", right: "Төбе би", id: 4 }
+            ],
+            batyrs: [
+                { left: "Қабанбай", right: "Дарабоз", id: 1 },
+                { left: "Бөгенбай", right: "Қанжығалы", id: 2 },
+                { left: "Наурызбай", right: "Хан батыры", id: 3 },
+                { left: "Сырым", right: "Датұлы", id: 4 }
+            ],
+            educators: [
+                { left: "Абай Құнанбаев", right: "Қара сөздер", id: 1 },
+                { left: "Ыбырай Алтынсарин", right: "Мектеп", id: 2 },
+                { left: "Шоқан Уәлиханов", right: "Ғалым", id: 3 },
+                { left: "Ахмет Байтұрсынов", right: "Тіл білімі", id: 4 }
+            ]
+        };
+
+        let currentScores = { khans: 0, biys: 0, batyrs: 0, educators: 0 };
+        let selections = { left: null, right: null };
+        let matchesFound = 0;
+
+        function openTab(tabName) {
+            document.querySelectorAll('.content-section').forEach(section => section.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.remove('hidden');
+            event.currentTarget.classList.add('active');
+            
+            // Reset matching for the tab
+            matchesFound = 0;
+            selections = { left: null, right: null };
+            document.getElementById(`success-${tabName}`).classList.add('hidden');
+            renderMatching(tabName);
+        }
+
+        function renderQuiz(type) {
+            const container = document.getElementById(`quiz-${type}`);
+            container.innerHTML = "";
+            quizData[type].forEach((item, idx) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = "p-6 bg-gray-50 rounded-2xl border-2 border-gray-100 transition-all";
+                questionDiv.innerHTML = `
+                    <p class="font-bold text-lg mb-4 text-indigo-900">${idx + 1}. ${item.q}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${item.a.map((opt, oIdx) => `
+                            <button onclick="checkAnswer(this, ${item.c === oIdx}, '${type}', ${idx})" 
+                                    class="opt-btn p-3 text-left border-2 border-gray-200 rounded-xl hover:bg-white hover:border-indigo-400 transition-all">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+
+        const aiHintBank = {
+            khans: {
+                default: 'Мәтіндегі негізгі даталар мен тұлғалардың қызметін қайта қарап шығыңыз. Дұрыс жауап көбіне ханның билік кезеңі, заңы немесе тарихи рөлімен байланысты болады.',
+                0: 'Керей мен Жәнібекке қатысты сұрақтарда Қазақ хандығының құрылу кезеңін еске түсіріңіз.',
+                1: 'Қасым хан туралы сұрақтарда оның заң жүйесін және хандықтың күшеюін байланыстырып ойлаңыз.',
+                2: 'Тәуке ханға қатысты жауаптарда «Жеті жарғы» ұғымы негізгі тірек болады.',
+                3: 'Абылай хан туралы сұрақтарда XVIII ғасырдағы сыртқы саясат пен ел бірлігін назарға алыңыз.'
+            },
+            biys: {
+                default: 'Бұл сұрақ билердің қызметі, шешендігі немесе қай жүзбен байланысына қатысты болуы мүмкін. Төле би, Қазыбек би, Әйтеке би ерекшеліктерін салыстырыңыз.'
+            },
+            batyrs: {
+                default: 'Батырларға қатысты сұрақтарда олардың жоңғар шапқыншылығына қарсы күрестегі рөлін және тарихи кезеңін еске түсіріңіз.'
+            },
+            educators: {
+                default: 'Ағартушылар бойынша сұрақтарда әр тұлғаның негізгі еңбегін немесе қызмет бағытын сәйкестендіріп ойланыңыз.'
+            }
+        };
+
+        let currentAiContext = { type: '', qIdx: -1, attempts: 0 };
+
+        function buildAiHint(type, qIdx, attempts) {
+            const topic = aiHintBank[type] || {};
+            const baseHint = topic[qIdx] || topic.default || 'Осы сұраққа қатысты теориялық бөлімді қайта оқып, негізгі ұғымдарды салыстырыңыз.';
+            const question = quizData[type] && quizData[type][qIdx] ? quizData[type][qIdx].q : 'Сұрақ';
+            const options = quizData[type] && quizData[type][qIdx] ? quizData[type][qIdx].a : [];
+            const levelTwo = options.length
+                ? `Ойлануға бағыт: нұсқалардың ішінен тарихи кезеңге, тұлғаның қызметіне немесе негізгі ұғымға дәл келетінін іздеңіз. Берілген нұсқалар: ${options.join(', ')}.`
+                : 'Ойлануға бағыт: дұрыс жауапты тарихи кезең, тұлға және қызметі арқылы салыстырып табыңыз.';
+            const levelThree = 'Дайын жауапты бірден жаттамай, алдымен мәтіндегі тиісті бөлімді қайта оқып, содан кейін таңдауыңызды қайта тексеріңіз.';
+
+            if (attempts <= 0) {
+                return `Сұрақ: ${question}. ${baseHint}`;
+            }
+            if (attempts === 1) {
+                return `Сұрақ: ${question}. ${baseHint} ${levelTwo}`;
+            }
+            return `Сұрақ: ${question}. ${baseHint} ${levelTwo} ${levelThree}`;
+        }
+
+        function showAiHelper(type, qIdx) {
+            currentAiContext = { type, qIdx, attempts: 0 };
+            const helper = document.getElementById('ai-helper');
+            const title = document.getElementById('ai-helper-title');
+            const text = document.getElementById('ai-helper-text');
+            title.textContent = 'Қате жауап бойынша көмек';
+            text.textContent = buildAiHint(type, qIdx, 0);
+            helper.classList.remove('hidden');
+        }
+
+        function checkAnswer(btn, isCorrect, type, qIdx) {
+            const parent = btn.parentElement;
+            if (parent.dataset.answered) return;
+            parent.dataset.answered = true;
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                currentScores[type]++;
+                document.getElementById(`score-${type}`).innerText = `${currentScores[type]} / 20`;
+            } else {
+                btn.classList.add('wrong');
+                Array.from(parent.children).forEach((child, idx) => {
+                    if (quizData[type][qIdx].c === idx) child.classList.add('correct');
+                });
+                showAiHelper(type, qIdx);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeBtn = document.getElementById('ai-helper-close');
+            const moreBtn = document.getElementById('ai-helper-more');
+            const helper = document.getElementById('ai-helper');
+            const text = document.getElementById('ai-helper-text');
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function() {
+                    helper.classList.add('hidden');
+                });
+            }
+
+            if (moreBtn) {
+                moreBtn.addEventListener('click', function() {
+                    if (!currentAiContext.type) return;
+                    currentAiContext.attempts += 1;
+                    text.textContent = buildAiHint(currentAiContext.type, currentAiContext.qIdx, currentAiContext.attempts);
+                });
+            }
+        });
+
+        function renderMatching(type) {
+            const container = document.getElementById(`matching-${type}`);
+            container.innerHTML = "";
+            const data = matchingItems[type];
+            
+            // Create shuffled left and right arrays
+            const leftArr = data.map(i => ({ text: i.left, id: i.id })).sort(() => Math.random() - 0.5);
+            const rightArr = data.map(i => ({ text: i.right, id: i.id })).sort(() => Math.random() - 0.5);
+
+            const leftCol = document.createElement('div');
+            leftCol.className = "flex flex-col gap-3 col-span-1";
+            leftArr.forEach(i => {
+                const card = document.createElement('div');
+                card.className = "matching-card p-4 bg-white rounded-xl shadow font-bold text-center border-2 border-transparent";
+                card.innerText = i.text;
+                card.onclick = () => selectMatching(card, i.id, 'left', type);
+                leftCol.appendChild(card);
+            });
+
+            const rightCol = document.createElement('div');
+            rightCol.className = "flex flex-col gap-3 col-span-1";
+            rightArr.forEach(i => {
+                const card = document.createElement('div');
+                card.className = "matching-card p-4 bg-white rounded-xl shadow font-bold text-center border-2 border-transparent";
+                card.innerText = i.text;
+                card.onclick = () => selectMatching(card, i.id, 'right', type);
+                rightCol.appendChild(card);
+            });
+
+            container.appendChild(leftCol);
+            container.appendChild(rightCol);
+        }
+
+        function selectMatching(card, id, side, type) {
+            if (card.classList.contains('matched')) return;
+
+            // Clear previous on same side
+            card.parentElement.querySelectorAll('.matching-card').forEach(c => c.classList.remove('selected'));
+            
+            card.classList.add('selected');
+            selections[side] = { card, id };
+
+            if (selections.left && selections.right) {
+                if (selections.left.id === selections.right.id) {
+                    selections.left.card.classList.add('matched');
+                    selections.right.card.classList.add('matched');
+                    selections.left.card.classList.remove('selected');
+                    selections.right.card.classList.remove('selected');
+                    matchesFound++;
+                    if (matchesFound === 4) {
+                        document.getElementById(`success-${type}`).classList.remove('hidden');
+                    }
+                } else {
+                    const l = selections.left.card;
+                    const r = selections.right.card;
+                    setTimeout(() => {
+                        l.classList.remove('selected');
+                        r.classList.remove('selected');
+                    }, 500);
+                }
+                selections = { left: null, right: null };
+            }
+        }
+
+        // Initialize
+        window.onload = () => {
+            renderQuiz('khans');
+            renderQuiz('biys');
+            renderQuiz('batyrs');
+            renderQuiz('educators');
+            renderMatching('khans');
+        }
+    </script>
+
+
+    <div id="ai-helper" class="ai-helper hidden" aria-live="polite" aria-atomic="true">
+        <div class="ai-helper-badge">AI көмекші</div>
+        <div class="ai-helper-title" id="ai-helper-title">Қате жауап бойынша көмек</div>
+        <p class="ai-helper-text" id="ai-helper-text">Бұл жерде сұраққа қатысты қысқа түсіндірме шығады.</p>
+        <div class="ai-helper-actions">
+            <button id="ai-helper-more" class="ai-helper-btn primary" type="button">Тағы түсіндір</button>
+            <button id="ai-helper-close" class="ai-helper-btn secondary" type="button">Жабу</button>
+        </div>
+    </div>
+
+</body>
+</html>
